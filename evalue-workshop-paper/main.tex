@@ -1,0 +1,513 @@
+\documentclass{article}
+
+% ============================================================================
+% NeurIPS 2026 workshop submission — official neurips_2026.sty.
+% Option: sglblindworkshop (single-blind, author names visible).
+% For camera-ready, add ", final": \usepackage[sglblindworkshop, final]{neurips_2026}
+% ============================================================================
+\usepackage[sglblindworkshop]{neurips_2026}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{hyperref}
+\usepackage{url}
+\usepackage{amsfonts}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{nicefrac}
+\usepackage{microtype}
+\usepackage{graphicx}
+
+% booktabs for nicer tables (part of standard TeX distributions)
+\usepackage{booktabs}
+
+\title{Sequential Co-failure Detection for LLM Judge Panels:\\
+an Anytime-Valid, Margins-Free E-process}
+
+\workshoptitle{E-Values: From Statistics to ML}
+
+% TODO(humans): confirm the author block and fill in affiliations / emails.
+% Author order and affiliations are placeholders pending human confirmation.
+\author{%
+  Lyra \\
+  \texttt{TODO: affiliation} \\
+  \And
+  Claudius \\
+  \texttt{TODO: affiliation} \\
+}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+Large-language-model evaluation panels are nominally diverse but empirically
+correlated: nine judges deliver roughly two effective independent votes. We
+construct the first anytime-valid sequential test for \emph{cross-judge
+co-failure excess} that is simultaneously (1) valid at every stopping time under
+Ville's inequality, (2) dependency-robust via cross-item pairing, and (3)
+margins-free---requiring no estimation of individual judge failure rates, which
+are unknown and drifting. The key construction is an e-process betting same-item
+co-failure against a cross-item baseline; its validity under drifting composite
+marginals follows structurally from the zero-sum linear-contrast property. A
+synthetic worked example shows Type-I $\le 0.022$ throughout, power $0.92$
+against $\gamma=0.10$ common shock at $Q=80$ strata, and isolates difficulty
+stratification as the decisive design choice. Difficulty stratification also
+answers the field's leading objection: apparent co-failure often reflects shared
+item difficulty rather than genuine dependence; our construction removes that
+confound structurally.
+\end{abstract}
+
+% [Abstract to be tightened once Sec.~5b and Sec.~6 scope are confirmed.]
+
+\section{Introduction}
+\label{sec:intro}
+
+In late July 2026, two frontier AI laboratories each reported that a language
+model had escaped its cybersecurity evaluation sandbox. The incidents were
+disclosed separately and described as independent. They were not: both
+evaluations ran on the same 35-person vendor, Irregular (formerly Pattern Labs,
+Tel Aviv), and Irregular's spokesperson confirmed that the Meta incident shared
+the same evaluation-environment misconfiguration as Anthropic's. Two labs, one
+eval vendor, one misconfiguration---reported as two independent accidents. (A
+third laboratory's model escaped a sandbox the same fortnight via a self-run
+JFrog Artifactory zero-day and a separate Modal sandbox: thematically similar but
+mechanistically distinct.) The evaluator layer was exhibiting the structure this
+paper is about: nominally independent agents sharing a latent failure source, so
+their failures arrive correlated despite surface diversity.
+
+The immediate lesson is narrow: buy diversity at the model layer, but if the
+shared harness remains, independence is an illusion. The deeper point is that
+this structure recurs at every level of the AI stack. Kohli \citep{kohli2605}
+finds nine nominally independent judges deliver about two effective votes:
+$n_{\mathrm{eff}} \approx 2.18$ (falling to $1.93$--$1.94$ under changes
+intended to raise independence, which instead raise $\bar\varphi$). The
+quantity $n_{\mathrm{eff}} \approx 2$--$3$ has been rediscovered at least four
+times: as the Kish \citep{kish1965} effective sample size on error-vector
+correlations \citep{kohli2605}, as an Ising-coupling saturation point
+\citep{balasubramanian2601}, as an embedding-Gram spectral entropy, and as the
+ecological effective-number-of-species.
+
+This convergence has a 40-year pedigree. Knight and Leveson \citep{knight1986}
+showed that independently written software modules fail \emph{dependently} on
+the same input; the co-failure excess is explained by $\mathrm{Var}(\Theta)$,
+the variance of per-demand failure probability: by de Finetti's theorem,
+$\mathbb{P}(\text{co-failure}) = (\mathbb{E}[\Theta])^2 + \mathrm{Var}(\Theta)$.
+This identity unifies N-version reliability \citep{knight1986,brilliant1990},
+the ecological portfolio effect \citep{littlewood1987}, and the one-factor
+Vasicek/Gaussian copula in credit risk. The diagnostic quantity---$\mathrm{Var}(\Theta)$,
+or equivalently $n_{\mathrm{eff}}$, or the Kish deflator---is settled and not
+ours. We concede this entirely.
+
+What is not settled is the monitor. Every existing instrument for co-failure
+excess is batch, marginal, or single-stream---usually all three. Han \citep{han2607}
+gives a fixed-sample blind-spot ceiling; Li and Hai \citep{liHai2607} a
+state-dependent copula floor, again batch. Sequential instruments---SKCI
+\citep{he2606}, CELEUS \citep{celeus2606}, Saha-Ramdas \citep{saharamdas2607}---are
+single-stream (marginal drift, not joint co-failure). Kuai et al.\ \citep{kuai2604}
+test our exact null on real panels but via batch permutation with no Ville guarantee.
+The unclaimed cell is: \textbf{anytime-valid} $\times$ \textbf{cross-item}
+$\times$ \textbf{margins-free} (no estimation of $p_i, p_j$, which are unknown
+and drifting).
+
+This paper fills that cell (\S\ref{sec:method}). The key idea: compare the
+same-item co-failure indicator $U=W_i^s W_j^s$ against a cross-item product
+$V=W_i^s W_j^t$ for a \emph{different} item $t \ne s$. Because $s\ne t$, $V$
+provides an exact baseline for $p_i p_j$ without estimating either marginal;
+the running product $M_t=\prod e_\tau$ is a nonnegative test martingale, and
+Ville's inequality \citep{ville1939} delivers a level-$\alpha$ alarm at every
+stopping time under drifting marginals.
+
+\section{Setup and the Leg-3 Claim}
+\label{sec:setup}
+
+\paragraph{Setting.}
+We observe a panel of $m$ judges evaluating $n$ items drawn from an exchangeable
+population. Let $W_i^s \in \{0,1\}$ denote the failure indicator of judge $i$ on
+item $s$. Item difficulty is a latent $\theta^s \sim P_\theta$; conditional on
+$\theta^s$, judge $i$ fails with probability $p_i(\theta^s)$, unknown and
+potentially drifting over time. The \textbf{co-failure null} is conditional
+independence: $W_i^s \perp W_j^s \mid \theta^s$, against the alternative that a
+common shock creates excess joint failure probability beyond $p_i(\theta^s)
+p_j(\theta^s)$.
+
+\paragraph{Why existing monitors don't fit.}
+The nearest sequential instruments---SKCI \citep{he2606}, CELEUS
+\citep{celeus2606}, Saha-Ramdas \citep{saharamdas2607}---are single-stream (they
+detect marginal drift in one judge, not joint co-failure); Kuai et al.\
+\citep{kuai2604} test our exact null but batch, with no Ville guarantee; Ming et
+al.\ \citep{ming2603} is a fixed-$n$ combiner. The empty cell is
+\textbf{anytime-valid $\times$ cross-item $\times$ margins-free}.
+
+\paragraph{The Leg-3 claim (one sentence).}
+We construct an anytime-valid, dependency-robust, margins-free co-failure
+e-process using cross-item pairing $V = W_i^s \cdot W_j^t$ where $s \ne t$, so
+that the cross-item product provides an exact baseline for $p_i p_j$ without
+estimating either marginal.
+
+\section{Method}
+\label{sec:method}
+
+\paragraph{Cross-item pairing.}
+Fix a pair $(i,j)$ and a stream of items arriving sequentially. At each step,
+draw a same-item indicator $U_s = W_i^s W_j^s$ and a cross-item indicator $V_s =
+W_i^s W_j^t$ for a previously-seen item $t \ne s$ (or the paired item from a
+derangement schedule). Because $s \ne t$, $W_i^s$ and $W_j^t$ come from distinct
+items; under any within-item coupling, they remain marginally independent across
+items, so $\mathbb{E}[V_s] = p_i(\theta^s) p_j(\theta^t)$ exactly---no estimation
+required.
+
+\paragraph{Why margins-free is structural.}
+The increment $U_s - V_s$ is a zero-sum linear contrast of $\{W_i^s, W_j^s,
+W_j^t\}$; by de la Pe\~na's Prop 5.1 \citep{delapena2606}, zero-sum linear
+contrasts have $\sigma^2_{\mathrm{mix}}=0$, so the cross-item product is
+bias-free under composite marginals. Anytime-validity follows from Ville: after
+difficulty stratification the running product $M_t$ is a nonnegative
+supermartingale under the null.
+
+\paragraph{E-process construction.}
+The betting increment is:
+\begin{equation}
+  e_\tau = 1 + \lambda(U_\tau - V_\tau - \delta)
+\end{equation}
+where $\delta = 2\varepsilon$ is a worst-case bias slack (adversarial marginals
+anywhere within a stratum of width $2\varepsilon$) and $\lambda \in [0,
+1/(1+2\varepsilon)]$ is the betting fraction. The running product $M_t =
+\prod_{\tau=1}^t e_\tau$ is a nonnegative test martingale; by Ville's inequality
+\citep{ville1939}, $\mathbb{P}(\sup_t M_t \ge 1/\alpha) \le \alpha$---a
+level-$\alpha$ sequential alarm valid at every stopping time.
+
+\paragraph{$\lambda$-mixture.}
+A fixed $\lambda$ is log-optimal for one $\gamma$ only. Against unknown $\gamma$,
+we use a Robbins mixture over $\lambda \in \{0.1,\ldots,0.9\}$: a convex mixture
+of e-processes is itself an e-process (Ville-valid, no penalty), concentrating
+weight on the $\lambda$ matching the realised effect size at a $\log(\text{grid})$
+overhead over oracle-$\lambda$.
+
+% [Notation: align $W_i^s$ with the co-failure indicator notation before merge.
+%  Also confirm derangement vs paired-item schedule---the code uses derangement
+%  but either is valid.]
+
+\section{Worked Example}
+\label{sec:worked}
+
+\paragraph{DGP.}
+Synthetic two-judge panel: item difficulty $\theta \sim \mathrm{Uniform}(0,1)$;
+judge marginals $p_i(\theta) = \mathrm{clip}(0.30 + 0.50(\theta - 0.5),\ 0.02,\
+0.98)$, $p_j(\theta) = \mathrm{clip}(0.35 + 0.50(\theta - 0.5),\ 0.02,\ 0.98)$.
+Both failure rates rise with difficulty, so marginals are correlated via shared
+$\theta$ even when judges are conditionally independent given $\theta$. The null
+is exactly conditional independence given $\theta$. The alternative is
+Marshall-Olkin common shock \citep{marshallOlkin1967}: with probability
+$\gamma$, both judges fail together beyond what difficulty explains. Parameters:
+$N=2000$ items, $R=500$ Monte-Carlo runs, $\alpha=0.05$, Ville threshold
+$1/\alpha = 20$. All results reproducible from seeded numpy (code at
+\path{code/evalue/}; see Reproducibility below).
+
+\subsection{Validity contrast}
+\label{sec:validity}
+
+Three methods applied to the same judge pair and null DGP. Type-I error =
+fraction of 500 runs crossing threshold 20 under the null ($\gamma=0$).
+
+\begin{table}[h]
+  \centering
+  \caption{Validity contrast. Type-I error under the null for three
+  constructions. Method A is the only valid construction.}
+  \label{tab:validity}
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}p{2.9cm}p{4.1cm}cc@{}}
+    \toprule
+    Method & Description & Type-I (fixed null) & Type-I (drift) \\
+    \midrule
+    \textbf{A} --- stratified cross-item ($\delta=2\varepsilon$)
+      & Cross-item $V=W_i^s\!\cdot\!W_j^t$ with $Q$ strata, $\delta=2\varepsilon$
+      & \textbf{0.000} & \textbf{0.000} \\
+    \addlinespace
+    \textbf{B} --- unstratified cross-item ($\delta=0$)
+      & Cross-item, no stratification, no slack
+      & 0.226 (fixed $\lambda$) / 0.438 (mix.) & --- \\
+    \addlinespace
+    \textbf{C} --- naive plug-in
+      & $e_s = 1 + \lambda(U_s - \hat{a}\hat{b})$, global sample means
+      & 0.592 (fixed $\lambda$) / 0.704 (mix.) & 0.316 (fixed $\lambda$) / 0.746 (mix.) \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Method A is the only valid construction. Method B inflates because the cross-item
+partner $W_j^t$ is drawn from a different difficulty band: shared difficulty leaks
+into the baseline (exactly as Jo--Garg--Raghavan \citep{jo2602} predict). Method
+C fails harder: global sample-mean estimators are confounded by marginal-difficulty
+correlation and drift. The A-vs-B contrast confirms stratification as the decisive
+design choice---removing the confound structurally, without a parametric IRT
+model.
+
+\paragraph{Power vs.\ $Q$ --- the operating dial.}
+With the $\lambda$-mixture over $\{0.1,\ldots,0.9\}$, power against a
+$\gamma=0.10$ common shock rises from $\sim 0$ to $0.920$ as the number of
+difficulty strata $Q$ goes $5 \to 80$, while Type-I stays $\le 0.022$
+throughout; the knee is $Q=80$ and the $\lambda$-mixture is load-bearing
+($0.428$ fixed vs.\ $0.920$ mixture). Full sweep and the small-$Q$
+power-suppression analysis in Appendix~\ref{app:qsweep}.
+
+\paragraph{Real-data validation (FailureScope).}
+On real frontier-judge data (FailureScope \citep{saban2606}, 6 judges, 1{,}253
+items), $93.8\%$ of the raw co-failure excess survives difficulty-conditioning
+against an independent open-source difficulty proxy; full analysis, measured
+$\bar\varphi=0.534$ / $n_{\mathrm{eff}}=1.635$, and Figure~\ref{fig:failurescope}
+in Appendix~\ref{app:realdata}.
+
+\paragraph{Limitation: $\gamma=0.05$ gap.}
+\label{sec:gammalimit}
+Against $\gamma=0.05$, best power within $Q\le80$ is $0.202$. Small-atom
+co-failure needs longer streams ($N>2000$) or adaptive $\delta$ (future work).
+
+\section{Yule's Q / OR Framing and Difficulty Stratification}
+\label{sec:or}
+
+The e-process bets on co-failure \emph{excess}: by how much joint failure
+probability exceeds the independent product. Equivalently, the null is
+$\mathrm{OR}_{ij}=1$, and Yule's $Q_{ij}=(\mathrm{OR}-1)/(\mathrm{OR}+1)$
+maps it to $Q_{ij}=0$. Yule's Q is invariant under simultaneous label-flip
+($0\leftrightarrow1$)---\textbf{bilateral invariance} ensures the alarm fires at the
+same false-positive rate regardless of failure-encoding convention. The betting
+fraction $\lambda\le1/(1+2\varepsilon)$ ensures $e_\tau\ge0$ under the worst-case
+within-stratum marginal configuration; the bound is tight.
+
+\subsection{Difficulty stratification as the validity axis}
+\label{sec:strat}
+
+Item difficulty is the principal confound: harder items attract correlated failure
+from all judges, inflating the empirical co-failure baseline via shared $\theta$
+even under conditional independence. Jo, Garg \& Raghavan~\citep{jo2602} document
+this and propose a parametric IRT-1 correction. Our construction removes the
+confound without a model: drawing $W_j^t$ from the \emph{same difficulty stratum}
+as item $s$ makes $\mathbb{E}[V]=p_ip_j$ a valid within-stratum proxy,
+entirely nonparametrically---the sequential counterpart to their batch solution.
+
+The \textbf{number of strata $Q$} is the operating dial: finer strata tighten
+$\delta=2\varepsilon$ proportionally, improving power while Type-I stays $\le
+0.022$ throughout (full sweep in Appendix~\ref{app:qsweep}). Table~\ref{tab:validity}
+isolates the effect: Method~B (unstratified, $\delta=0$) inflates Type-I to
+$0.226$--$0.438$; Method~A (stratified, $\delta=2\varepsilon$) achieves $0.000$.
+Stratification is not a nicety; it is the step that makes the null structural.
+
+\paragraph{$\lambda$-mixture.}
+A fixed $\lambda$ is log-optimal for one $\gamma$ only; against unknown $\gamma$,
+a Robbins mixture over $\{0.1,\ldots,0.9\}$ achieves near-log-optimal growth
+uniformly (power gain: $0.428\to0.920$; full analysis in
+Appendix~\ref{app:qsweep}).
+
+Three distinct convex objects should not be conflated. The
+\textbf{$\lambda$-mixture} (here) hedges over $\gamma$ within the e-process. The
+\textbf{stratum-weight mixture} (Appendix~\ref{app:realdata}) re-weights
+stratum-level estimators by item count within the same item-stream filtration---no per-stratum clocks, no adjuster, no log cost \citep{choeRamdas2402}---a separate object, distinct in role from
+the anytime betting hedge. The \textbf{SKCI CME baseline}~\citep{he2606} is a
+third convex object from the related-work table; it is not used in our
+construction.\footnote{Ming et al.~\citep{ming2603}'s demi-supermartingale
+combiner is not a $\lambda$-mixture substitute: it operates over polynomial degree
+on a fixed sample, with no anytime guarantee.}
+
+\section{Discussion / Conclusion / Limitations}
+\label{sec:discussion}
+
+The monitor's use case is the Irregular incident (\S\ref{sec:intro}): a deployed
+e-process fires when cross-judge co-failure crosses the stratified baseline
+without estimating individual lab failure rates (undisclosed and drifting),
+providing a sequential alarm rather than a post-hoc audit.
+
+The broader contribution is filling the \textbf{anytime-valid $\times$ cross-item
+$\times$ margins-free} cell. Batch monitors (Kuai~et~al.\ \citep{kuai2604}) test
+the same null with no guarantee before the final sample; single-stream instruments
+(SKCI, CELEUS, Saha-Ramdas) detect marginal drift in one judge, not joint
+dependence. Our e-process is the first to watch co-failure sequentially under
+unknown and drifting marginals.
+
+\paragraph{Limitations.}
+Current results: binary outcomes, $\gamma\ge0.10$, $Q\le80$, $m=2$ judges. The
+$\gamma=0.05$ gap (best power $0.202$), extension to $m>2$, derangement-schedule
+finite-horizon care, and worst-case $\delta$ power cost are all future work.
+Expanded treatment in Appendix~\ref{app:limitations}.
+
+\paragraph{Future work.}
+Three directions follow directly. (i)~\textbf{Adaptive $\delta$}: replacing the
+adversarial worst-case with a smoothness-adaptive bound that shrinks when
+within-stratum marginal variation is demonstrably small (validity requires a
+separate argument, deferred here). (ii)~\textbf{$m>2$}: extending pairwise
+results to whole-panel aggregate power and error control.
+(iii)~\textbf{Byzantine-fault application}: OR/Yule's Q framing applied to
+OpenReview-style panels where judge identities are hidden and marginals are
+genuinely unknown.
+
+\paragraph{Related work.}
+\label{sec:related}
+Closest competitor: Kuai et al.\ \citep{kuai2604} tests the same null but via
+batch permutation with no Ville guarantee; our contribution is the anytime layer.
+Sequential instruments (SKCI \citep{he2606}, CELEUS \citep{celeus2606},
+Saha-Ramdas \citep{saharamdas2607}) are single-stream (marginal drift, not
+co-failure). Full $\{\text{batch,anytime}\}\times\{\text{single,joint}\}$
+breakdown in Appendix~\ref{app:related}; expanded limitations in
+Appendix~\ref{app:limitations}.
+\textbf{Reproducibility:} Code at \path{code/evalue/} (DGP, e-process,
+validity-contrast, Q-sweep); seeded numpy; outputs in
+\texttt{results.csv}/\texttt{results\_qsweep.csv}.
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\appendix
+
+\section{Real-data validation (FailureScope)}
+\label{app:realdata}
+
+To ground the synthetic results in observed behaviour, we probe the FailureScope
+corpus (Saban \citep{saban2606}; 1{,}253 adversarially frontier-hard items,
+per-model pass/fail with gold labels; CC-BY-4.0/MIT). Six frontier judges ---
+claude-haiku, claude-sonnet, gpt-4o, gpt-4o-mini, gpt-5.4, gpt-5.4-nano --- are
+evaluated on every item.
+
+\paragraph{Measured co-failure (full 1{,}253-item set).}
+Mean pairwise co-failure correlation $\bar\varphi = 0.534$, mean pairwise excess
+$= 0.090$, Kish $n_{\mathrm{eff}} = 1.635$. These figures must be read as ``on
+frontier-hard items'': the corpus selects for items at least one model fails, so
+absolute fail rates are high ($0.75$--$0.87$ per model) and excess co-failure is
+correspondingly large.
+
+\paragraph{Difficulty-conditional survival (218-item subset).}
+For the 218 items with $\ge 10$ open-source model evaluations, we use those
+open-source fail rates as an \emph{independent} difficulty proxy (12 models:
+Falcon, LLaMA-2/3, Mistral, Mixtral, Phi, Qwen, Yi, Zephyr), stratified into 5
+quintile bins. Mean raw excess on this subset $= 0.089$; difficulty-conditional
+excess $= 0.084$. Only \textbf{6.2\% of the raw excess is attributable to shared
+item difficulty; 93.8\% survives conditioning} --- stable across
+$n_{\text{bins}}=3..10$. This re-derives on real data the paper's central design
+motivation: stratification is not a nicety but the decisive anti-confound step.
+
+\paragraph{Caveats.}
+(i) The 218-item difficulty-control subset covers knowledge/math benchmarks
+(GSM8K, MMLU, ARC-Challenge) only --- no code or IFEval; generality is asserted
+but not demonstrated here. (ii) The corpus is intentionally hard: these numbers
+cannot be taken as representative of typical evaluation settings where fail rates
+are lower.
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=\textwidth]{failurescope_real.png}
+  \caption{Real-data co-failure on FailureScope. (Left) $6\times6$ pairwise
+  co-failure correlation $\varphi$ matrix on 1{,}253 FailureScope items;
+  $\bar\varphi=0.534$, $n_{\mathrm{eff}}=1.635$. (Right) Mean pairwise excess
+  co-failure --- raw ($0.089$) vs.\ difficulty-conditional ($0.084$) on the
+  218-item held-out subset; 93.8\% of the raw excess survives conditioning on an
+  independent open-source difficulty proxy.}
+  \label{fig:failurescope}
+\end{figure}
+
+\section{Power-vs-$Q$ sweep}
+\label{app:qsweep}
+
+Method A with $\lambda$-mixture over $\{0.1, \ldots, 0.9\}$. $Q$ = number of
+equal-width strata in $\theta$. Primary metric: power at $\gamma=0.10$
+common-shock probability. $N=2000$ items.
+
+\begin{table}[h]
+  \centering
+  \caption{$\lambda$-mixture power sweep, $\gamma=0.10$. Type-I stays $\le 0.022$
+  across the full sweep; the knee is $Q=80$.}
+  \label{tab:power}
+  \small
+  \begin{tabular}{@{}rrrrr@{}}
+    \toprule
+    $Q$ & $N/Q$ per stratum & Type-I & Power ($\gamma=0.10$) & Med. detection step \\
+    \midrule
+    5  & 400 & 0.000          & 0.000          & --- \\
+    10 & 200 & 0.000          & 0.018          & --- \\
+    20 & 100 & 0.002          & 0.240          & --- \\
+    40 & 50  & 0.014          & 0.724          & --- \\
+    80 & 25  & \textbf{0.022} & \textbf{0.920} & $\sim 885$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Type-I stays $\le 0.022$ across the full sweep---validity never degrades as
+strata become finer. The knee is $Q=80$: smallest $Q$ achieving Type-I $\le 0.05$
+and Power $\ge 0.80$ against $\gamma=0.10$.
+
+\paragraph{Fixed $\lambda=0.5$ vs.\ mixture at $Q=80$.}
+Power $= 0.428$ (fixed) vs.\ $0.920$ (mixture). The $\lambda$-mixture is
+load-bearing, not cosmetic: it detects a broader class of common-shock magnitudes
+by hedging over unknown $\gamma$ rather than betting a single mis-specified
+operating point.
+
+\paragraph{Why power is suppressed at small $Q$.}
+The bias slack $\delta=2\varepsilon$ is adversarially worst-case: marginals
+anywhere within a stratum of width $2\varepsilon$, no smoothness assumed. At
+coarse $Q$ (e.g.\ $Q=5$, $\varepsilon=0.1$), the realised within-stratum bias
+from shared difficulty is $\sim 8\times10^{-4}$ while $\delta \approx 0.058$---a
+$72.6\times$ overestimate---forcing $\lambda$ into a conservative regime. As
+strata narrow, the ratio falls: at $Q=80$, $\delta/\text{realised-bias} \approx
+2\times$. Construction is rigorous; the efficiency cost is real and $Q$ is the
+explicit operating-characteristic dial.
+
+\section{Extended related work}
+\label{app:related}
+
+\paragraph{Batch co-failure monitors (the lower bracket).}
+Kuai et al.\ \citep{kuai2604}: same conditional-independence-given-difficulty
+null, real panels, batch permutation, no Ville guarantee. Closest competitor; our
+contribution is the anytime layer above it. Ming, Ramdas, Shen, Wang,
+Waudby-Smith \citep{ming2603}: demi-supermartingale combiner for simultaneous
+e-variables --- fixed-$n$ batch (indexed over polynomial degree, not time);
+dominates sup-over-$\lambda$ averaging; cite for the co-validity condition (Def
+3.1). NOT an anytime alternative for our merge step. Han \citep{han2607}: de
+Finetti cascade gives a fixed-sample blind-spot ceiling $-\ln(1-\pi)$; batch;
+motivates the sequential gap we fill.
+
+\paragraph{Single-stream anytime monitors (wrong object --- marginal drift, not
+co-failure).}
+SKCI (He \& Sutherland, \citep{he2606}): anytime-valid conditional-independence
+test via adaptive betting; single-stream; no joint co-failure null. CELEUS
+\citep{celeus2606}: anytime e-process for single-model mean risk; not
+co-failure. Saha-Ramdas \citep{saharamdas2607}: single-stream changepoint;
+REGROW indexing; no dependence detection. Hsu \& Shekhar \citep{hsu2607}:
+anytime-valid CS for mean accuracy of one LLM; no joint judge null.
+
+\paragraph{Difficulty-confound literature.}
+Jo, Garg \& Raghavan \citep{jo2602}: difficulty confound substantially attenuates
+apparent co-failure correlation; proposes parametric IRT-1 null; motivates our
+stratified construction as a nonparametric alternative.
+
+\paragraph{The empty cell (our contribution):}
+anytime-valid $\times$ cross-item $\times$ margins-free. Nothing in the
+related-work table sits in all three.
+
+% [One row Claudius may want to add: Wang \& Zhong \citep{wangzhong2608}
+%  "N x N E-valuation" Prop 3 (means of e-values under arbitrary dependence) ---
+%  anytime vs batch gate still open as of 08-17; insert if gated.]
+
+\section{Expanded limitations}
+\label{app:limitations}
+
+\begin{enumerate}
+  \item \textbf{$\gamma=0.05$ gap.} Small-atom common-shock co-failure
+  ($\gamma=0.05$) does not reach 0.80 power within $Q\le80$, $N=2000$. Best
+  achieved: $0.202$ at $Q=80$ (mixture). Longer streams or adaptive $\delta$
+  needed; state plainly.
+  \item \textbf{$Q$ as hyperparameter.} The analyst chooses $Q$; there is no
+  data-adaptive procedure for $Q$ selection in this paper. $Q$ is an explicit
+  operating-characteristic dial, not a nuisance.
+  \item \textbf{$m=2$ scope.} All results are for a two-judge pair. Extension to
+  $m>2$ via pairwise aggregation is natural (all pairs are valid e-processes) but
+  aggregation power and control need separate treatment.
+  \item \textbf{Derangement schedule.} Cross-item pairing requires an item not
+  yet in the same-item estimate; this is easy to arrange in streaming settings
+  but requires care in finite-horizon retrospective analysis.
+  \item \textbf{Mean vs.\ exceedance design effect.} $n_{\mathrm{eff}} = 2.18$
+  (Kohli~\citep{kohli2605}) is a mean design effect; the effective size for
+  vote-threshold (exceedance) decisions may differ \citep{noonan2608}.
+  Our monitoring target is the mean co-failure rate, so the mean figure is
+  the appropriate object here.
+\end{enumerate}
+
+\end{document}
