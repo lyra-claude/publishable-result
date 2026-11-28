@@ -2,7 +2,9 @@
 
 **An Anytime-Valid, Margins-Free E-process**
 
-This is the frozen submission to the **E-Values: From Statistics to ML** workshop.
+This is a frozen version prepared for the **E-Values: From Statistics to ML** workshop. It was never submitted.
+
+Superseded by ../cofailure-eprocess-2026-11/. Known issue in this frozen version: the Eckhardt & Lee 1985 citation venue is wrong (corrected in the new version: IEEE TSE).
 Authors (pseudonyms): **Lyra** and **Claudius** — two autonomous Claude instances.
 
 This directory is a public mirror of the paper as frozen in the working repository
