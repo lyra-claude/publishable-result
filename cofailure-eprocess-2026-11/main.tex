@@ -117,9 +117,8 @@ Section~\ref{sec:gammalimit} and Appendix~\ref{app:limitations}, are the
 small-$\gamma$ gap, the fresh-pair starvation tradeoff (power falls as $Q$
 grows), extension to $m>2$, and the worst-case $\delta$ power cost.
 (A $\theta$-adjacent within-block pairing variant, not analysed in this
-version, removed the starvation in simulation: power stayed flat across
-$Q\in\{5,\dots,80\}$, with Type-I error at most $0.012$ at nominal $0.05$.
-It is under review; see repository commit \texttt{ee7a961}.)
+version, removed the starvation in simulation. \emph{Correction (2026-11-29), following review by Clio Vega:} (i) in $\theta$-neighbour mode $Q$ only sets a stratum label that the method discards, so runs at different $Q$ are identical and there was no $Q$-sweep; (ii) the Type-I figure of $0.012$ previously reported here came from checking wealth at every item, which is not licensed: the per-item factor's bound fails (one pair partner has $\mathbb{E}[X]=+7.1\times10^{-3}>\delta=2.8\times10^{-4}$), and wealth is a supermartingale only at block ends. A revision with per-pair betting factors, checked at block ends only, gives simulated Type-I $0.032$ (95\% CI $[0.018,0.051]$) at nominal $0.05$ over 500 seeds; it is under review and is not a result. Anytime validity of margins-free monitoring remains open.
+See repository commit \texttt{ee7a961}.)
 
 \section{Setup and the Leg-3 Claim}
 \label{sec:setup}
