@@ -31,17 +31,21 @@ an Anytime-Valid, Margins-Free E-process}
 \begin{abstract}
 Large-language-model evaluation panels are nominally diverse but empirically
 correlated: nine judges deliver roughly two effective independent votes. We
-construct the first anytime-valid sequential test for \emph{cross-judge
-co-failure excess} that is simultaneously (1) valid at every stopping time under
-Ville's inequality, (2) dependency-robust via cross-item pairing, and (3)
-margins-free---requiring no estimation of individual judge failure rates, which
-are unknown and drifting. The key construction is an e-process betting same-item
-co-failure against a cross-item baseline; its validity under drifting composite
-marginals follows structurally from the zero-sum linear-contrast property. A
+construct a sequential test for \emph{cross-judge co-failure excess} that is
+(1) dependency-robust via cross-item pairing and (2) margins-free---requiring no
+estimation of individual judge failure rates, which are unknown and drifting.
+The key construction is an e-process betting same-item co-failure against a
+cross-item baseline; margins-freeness follows from the zero-sum linear-contrast
+property. Validity is \emph{not} per item: the bias slack holds only summed over
+a pair, so the betting factor is defined per pair, and we give a Ville argument
+for validity at pair-completion stopping times when the within-block pairing
+splits items into disjoint pairs. That argument is under review, not a refereed
+theorem; validity for the cyclic pairing used in our simulations is open
+(Status of results, \S\ref{sec:intro}). A
 synthetic worked example shows Type-I $\le 0.010$ throughout, power $0.92$
 against $\gamma=0.10$ common shock at $Q=5$ strata, and isolates difficulty
 stratification as the decisive design choice---while exposing a genuine
-tradeoff: under the anytime-valid fresh-pair within-block construction, finer
+tradeoff: under the fresh-pair within-block construction, finer
 stratification starves the within-block pairs, so power falls as $Q$ grows.
 Difficulty stratification also
 answers the field's leading objection: apparent co-failure often reflects shared
@@ -104,10 +108,12 @@ and drifting).
 This paper fills that cell (\S\ref{sec:method}). The key idea: compare the
 same-item co-failure indicator $U=W_i^s W_j^s$ against a cross-item product
 $V=W_i^s W_j^t$ for a \emph{different} item $t \ne s$. Because $s\ne t$, $V$
-provides an exact baseline for $p_i p_j$ without estimating either marginal;
-the running product $M_t=\prod e_\tau$ is a nonnegative supermartingale, and
-Ville's inequality \citep{ville1939} delivers a level-$\alpha$ alarm at every
-stopping time under drifting marginals.
+provides an exact baseline for $p_i p_j$ without estimating either marginal.
+With the betting factor defined per disjoint item pair (not per item), the
+running product is a nonnegative supermartingale on the pair-completion
+filtration, and Ville's inequality \citep{ville1939} delivers a level-$\alpha$
+alarm at every pair-completion stopping time under drifting marginals (see
+Status of results below; the argument is under review).
 
 \paragraph{Status of results.}
 The anytime validity of the margins-free cross-item-pairing construction is an
@@ -119,6 +125,23 @@ grows), extension to $m>2$, and the worst-case $\delta$ power cost.
 (A $\theta$-adjacent within-block pairing variant, not analysed in this
 version, removed the starvation in simulation. \emph{Correction (2026-11-29), following review by Clio Vega:} (i) in $\theta$-neighbour mode $Q$ only sets a stratum label that the method discards, so runs at different $Q$ are identical and there was no $Q$-sweep; (ii) the Type-I figure of $0.012$ previously reported here came from checking wealth at every item, which is not licensed: the per-item factor's bound fails (one pair partner has $\mathbb{E}[X]=+7.1\times10^{-3}>\delta=2.8\times10^{-4}$), and wealth is a supermartingale only at block ends. A revision with per-pair betting factors, checked at block ends only, gives simulated Type-I $0.032$ (95\% CI $[0.018,0.051]$) at nominal $0.05$ over 500 seeds; it is under review and is not a result. Anytime validity of margins-free monitoring remains open.
 See repository commit \texttt{ee7a961}.)
+\emph{Correction (2026-11-30), following review by Clio Vega:} the earlier version of
+\S\ref{sec:method} defined the betting factor per item and asserted that its
+running product is a supermartingale valid at every stopping time. That is false.
+For one item, $\mathbb{E}[U_s-V_s\mid\theta]=p_i(s)\bigl(p_j(s)-p_j(t)\bigr)$ is
+\emph{linear} in the within-stratum range, so the quadratic slack
+$\delta_k=2\varepsilon_k^2$ does not cover it: with $\varepsilon=1/20$,
+$\delta=1/200$, $p_i(s)=9/10$, $p_j(s)=11/20$, $p_j(t)=9/20$, one gets
+$\mathbb{E}[X_s]=17/200>0$. The quadratic bound holds only summed over the
+pairing. Following Clio Vega's repair, \S\ref{sec:method} now defines the
+factor per disjoint pair and states validity at pair-completion stopping times
+only, for pairings that split each (block, stratum) cell into disjoint pairs
+(involutive pairings). For the cyclic pairing ($t(s)$ = next same-cell item,
+wrapping around) no proof that the block product has mean $\le 1$ is known: the
+block-sum bound is not enough, because the product has cross moments. The
+simulations reported in \S\ref{sec:worked} and the appendices used per-item
+factors on that cyclic pairing; they are empirical figures for that
+construction, not instances of the guarantee in \S\ref{sec:method}.
 
 \section{Setup and the Leg-3 Claim}
 \label{sec:setup}
@@ -142,8 +165,9 @@ al.\ \citep{ming2603} is a fixed-$n$ combiner. The empty cell is
 \textbf{anytime-valid $\times$ cross-item $\times$ margins-free}.
 
 \paragraph{The Leg-3 claim (one sentence).}
-We construct an anytime-valid, dependency-robust, margins-free co-failure
-e-process using cross-item pairing $V = W_i^s \cdot W_j^t$ where $s \ne t$, so
+We construct a dependency-robust, margins-free co-failure e-process, valid at
+pair-completion stopping times for disjoint-pair pairings (\S\ref{sec:method}),
+using cross-item pairing $V = W_i^s \cdot W_j^t$ where $s \ne t$, so
 that the cross-item product provides an exact baseline for $p_i p_j$ without
 estimating either marginal.
 
@@ -155,47 +179,60 @@ Fix a pair $(i,j)$ and a stream of items arriving in blocks of size
 $B=20$ (matching the simultaneous-batch harness of \S\ref{sec:strat}). At each
 step, draw a same-item indicator $U_s = W_i^s W_j^s$ and a cross-item indicator
 $V_s = W_i^s W_j^t$, where the partner item $t$ is a \emph{fresh, distinct} item
-drawn from the \emph{same block and same difficulty stratum} as $s$ (a cyclic or
-leave-one-out pairing within the block cell). Because $t$ and $s$ are distinct
+drawn from the \emph{same block and same difficulty stratum} as $s$. The
+validity argument below requires the pairing to be an \emph{involution}: each
+(block, stratum) cell is split into disjoint pairs $\{s,t\}$ with $t=\sigma(s)$
+and $s=\sigma(t)$, and an odd leftover item places no bet. (A cyclic pairing
+within the cell, as used in our simulations, is not covered; see Status of
+results.) Because $t$ and $s$ are distinct
 items evaluated independently under the null, $W_i^s$ and $W_j^t$ are independent
 given the stratum, so $\mathbb{E}[V_s \mid \theta] = p_i(\theta) p_j(\theta)$
 exactly---no estimation of either marginal is required. The within-block
-construction is what makes the e-process \emph{genuinely anytime-valid}: each
-partner draw is independent of the same-item draw it is compared against, so the
-per-block increment is a true martingale difference under the null.
+construction ensures that no outcome of a pair is revealed before the bet on it
+is placed. It does \emph{not} make the per-item increment a martingale
+difference: within a stratum the marginals still vary, and the resulting bias is
+controlled only for the pair as a whole (below).
 
 The earlier ``previously-seen item / whole-stream derangement'' route (pairing
 $s$ with any earlier $t$ across the entire stream) is \textbf{deprecated}: it
 reuses draws across blocks, breaking the martingale property and inflating
 Type-I error to $1$ as the stream grows. Only the fresh-pair within-block
-construction is anytime-valid.
+construction is a candidate for validity, and only at pair level.
 
 \paragraph{Why margins-free is structural.}
 The increment $U_s - V_s$ is a zero-sum linear contrast of $\{W_i^s, W_j^s,
 W_j^t\}$; by de la Pe\~na's Prop 5.1 \citep{delapena2606}, zero-sum linear
 contrasts have $\sigma^2_{\mathrm{mix}}=0$, so the cross-item product is
-bias-free under composite marginals. Anytime-validity follows from Ville: after
-difficulty stratification the running product $M_t$ is a nonnegative
-supermartingale under the null.
+bias-free under composite marginals. This gives margins-freeness, not
+validity: the residual within-stratum bias is linear in the range for a single
+item and is bounded by the quadratic slack only summed over a pair (below).
 
 \paragraph{E-process construction.}
-The betting increment is the vector form
+For a pair $\{s,t\}$ of the involutive pairing, the betting factor is the vector form
 \begin{equation}
-  e_\tau = 1 + \langle \lambda,\, X_\tau \rangle,
-  \qquad X_{\tau,k} = U_\tau - V_\tau - \delta_k ,
+  e_{\{s,t\}} = 1 + \langle \lambda,\, Y_{\{s,t\}} \rangle,
+  \qquad Y_{\{s,t\},k} = (U_s - V_s) + (U_t - V_t) - 2\delta_k ,
 \end{equation}
-where $\delta_k = 2\varepsilon_k^2 = \tfrac{1}{2}R_k^2$ is a worst-case bias
-slack. Here $R_k$ is the within-stratum range of the per-item success
-probability $p$ and $\varepsilon_k = R_k/2$ is its half-range; the slack is
-\emph{quadratic} in the half-range, not linear (the earlier linear form
+where $V_s = W_i^s W_j^t$ and $V_t = W_i^t W_j^s$, and
+$\delta_k = 2\varepsilon_k^2 = \tfrac{1}{2}R_k^2$ is a worst-case bias
+slack per item. Here $R_k$ is the within-stratum range of the per-item success
+probability $p$ (of either judge) and $\varepsilon_k = R_k/2$ is its half-range;
+the slack is \emph{quadratic} in the half-range, not linear (the earlier linear form
 $\delta_k=2\varepsilon_k$ was valid but loose by a factor $1/\varepsilon_k$, and
-in practice killed all power---see \S\ref{sec:validity}). The bet weights
-satisfy $\lambda_k \ge 0$ with the $\ell_1$ budget cap $\sum_k \lambda_k \le
-1/b$, where the universal tight betting bound is $b = 3/2$: positivity of each
-factor requires $\lambda_k \le 1/(1+\delta_k)$, and at the universal design
-point $\varepsilon_k=\tfrac12$ ($\delta_k=\tfrac12$) this gives
-$b=1+\tfrac12=3/2$ and $\lambda_{\max}=2/3$ (equivalently $\lfloor
-n/2\rfloor/n=\tfrac12$ for even $n$).
+in practice killed all power---see \S\ref{sec:validity}).
+The factor must be the pair, not the item. For a single item,
+$\mathbb{E}[U_s-V_s\mid\theta]=p_i(s)\bigl(p_j(s)-p_j(t)\bigr)$, which is linear
+in the range and can exceed $\delta_k$ (Status of results gives an exact
+counterexample with $\mathbb{E}[U_s-V_s-\delta]=17/200$). For the pair,
+$(U_s-V_s)+(U_t-V_t) = (W_i^s-W_i^t)(W_j^s-W_j^t)$, whose null mean is
+$\bigl(p_i(s)-p_i(t)\bigr)\bigl(p_j(s)-p_j(t)\bigr) \le (2\varepsilon_k)^2 =
+2\delta_k$; hence $\mathbb{E}[Y_{\{s,t\},k}\mid\theta]\le 0$. (This is the
+aggregate bound over the pairing, specialised to one pair.) Since
+$(W_i^s-W_i^t)(W_j^s-W_j^t)\in\{-1,0,1\}$, each $Y_{\{s,t\},k} \ge -(1+2\delta_k)$.
+The bet weights satisfy $\lambda_k \ge 0$ with the $\ell_1$ budget cap
+$\sum_k \lambda_k \le 1/b$, $b = 1+2\max_k\delta_k$; at the universal design
+point $\varepsilon_k=\tfrac12$ ($\delta_k=\tfrac12$) this gives $b=2$ and
+$\lambda_{\max}=\tfrac12$.
 We work on the filtration $\mathcal{F}_m := \sigma(\theta,\, W_1,\dots,W_m)$,
 where $\theta$ is the \emph{stratum-membership design} --- which item sits in
 which difficulty bin, fixed before monitoring begins and observable --- and
@@ -203,26 +240,32 @@ $W_1,W_2,\dots$ are the observed blocks; $\theta$ does \emph{not} include the
 per-stratum marginal probabilities.
 Thus $\theta\in\mathcal{F}_0$, and since $\delta_k = 2\varepsilon_k^2$ is
 determined by $\theta$ (the stratum ranges are fixed by the binning design), the
-universal bound $b=3/2$ is $\mathcal{F}_0$-measurable --- it is a function of
+bound $b$ is $\mathcal{F}_0$-measurable --- it is a function of
 the fixed $\theta$, not of the realized stream. Here $\varepsilon_k \ge
 (\max - \min)/2$ \emph{defines} the within-stratum half-range of $p$; the slack
 is then the separate quadratic quantity $\delta_k = 2\varepsilon_k^2 =
 \tfrac12 R_k^2$ (with $R_k = 2\varepsilon_k$). The half-range $\varepsilon_k$
 and the slack $\delta_k$ must not be conflated.
-The betting direction $\lambda_m$ is $\mathcal{F}_{m-1}$-measurable from
+The betting direction $\lambda_m$ for block $m$ is $\mathcal{F}_{m-1}$-measurable from
 (i)~stratum labels, (ii)~the design slacks $\delta_k$, and
-(iii)~past blocks $W_{<m}$; conditioning the per-block null on $\theta$ is
+(iii)~past blocks $W_{<m}$; conditioning the per-pair null on $\theta$ is
 exactly the $\S$5b difficulty-conditioning semantics.
-The oracle slack $\delta$, the cap $b=3/2$, and the bet
-$\lambda$ are all $\mathcal{F}_0$-measurable: the stratum-membership design
-$\theta \in \mathcal{F}_0$ (fixed in advance of the sequence), so $\delta$
-and the universal bound $b=3/2$ are determined at time $0$.
-Since each $|X_{\tau,k}| \le b$, the $\ell_1$ cap gives
-$\langle \lambda, X_\tau \rangle \ge -(1/b)\,b = -1$, so each factor is
-nonnegative. The running product $M_t = \prod_{\tau=1}^t e_\tau$ is a nonnegative
-supermartingale; by Ville's inequality
-\citep{ville1939}, $\mathbb{P}(\sup_t M_t \ge 1/\alpha) \le \alpha$---a
-level-$\alpha$ sequential alarm valid at every stopping time.
+The oracle slack $\delta$ and the cap $b$ are $\mathcal{F}_0$-measurable: the
+stratum-membership design $\theta \in \mathcal{F}_0$ (fixed in advance of the
+sequence), so they are determined at time $0$.
+The $\ell_1$ cap gives $\langle \lambda, Y \rangle \ge -(1/b)\,b = -1$, so each
+pair factor is nonnegative. Order the pairs by completion (the arrival of the
+later of their two items) and let $\mathcal{G}_r$ be generated by $\theta$ and
+the outcomes of the first $r$ completed pairs. Under the null, distinct pairs
+are independent given $\theta$, and the bet on a pair is fixed before either of
+its outcomes is revealed, so the running product
+$M_r = \prod_{\rho=1}^{r} e_{\{s,t\}_\rho}$ is a nonnegative
+$\mathcal{G}$-supermartingale; by Ville's inequality
+\citep{ville1939}, $\mathbb{P}(\sup_r M_r \ge 1/\alpha) \le \alpha$---a
+level-$\alpha$ sequential alarm valid at every \emph{pair-completion} stopping
+time (in particular at every block end), not at every item. This argument is
+under review and covers involutive pairings only; for the cyclic pairing it is
+open whether the block product has mean $\le 1$.
 
 \paragraph{$\lambda$-mixture.}
 A fixed $\lambda$ is log-optimal for one $\gamma$ only. Against unknown $\gamma$,
