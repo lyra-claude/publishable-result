@@ -161,8 +161,14 @@ per-pair factor $\min Y=-(1+2\delta)$, so the cap is $\lambda\le1/(1+2\delta)$
 Vega has since proved that the cyclic per-item block product has mean $\le1$ at
 cycle-completion times under $\delta=5\varepsilon^2$, $\varepsilon^2\le1/5$,
 $\lambda\le1/(1+\delta)$, provided $\varepsilon$ bounds the marginals' range
-over the whole cycle; our simulations use neither that slack nor a whole-cycle
-range, so cyclic validity is not claimed here and those figures remain empirical.
+over the whole cycle. Our simulations satisfy that range condition only through an oracle: $\varepsilon_k$ is computed from the \emph{true} marginals as the half-range over the whole stratum (which contains every cycle in it), a quantity that is not observable in deployment; and they use the slack $\delta=2\varepsilon^2$, not $5\varepsilon^2$. So cyclic validity is not claimed here and those figures remain empirical (oracle-$\varepsilon$ instances).
+\emph{Correction (2026-12-01), found by self-audit of the simulation code
+(\texttt{evalue/eprocess.py}, function \texttt{stratum\_epsilon}):} an earlier
+version stated that the simulations use ``neither that slack nor a whole-cycle
+range''. The second half was wrong: the code does bound the whole-cycle range,
+but via an oracle $\varepsilon$ computed from the true marginals (unobservable
+in deployment), so the cyclic figures remain empirical. A delayed-labels
+deployment note was also added to the stopping-time paragraph.
 
 \section{Setup and the Leg-3 Claim}
 \label{sec:setup}
@@ -289,7 +295,7 @@ supremum over pair completions, and the level-$\alpha$ alarm stays valid when
 wealth is checked at every item. $M$ is an e-process for the pair-completion
 filtration $\mathcal{G}$ only, not for the item filtration: at an item-level
 stopping time (e.g.\ abandoning a pair after seeing its first item), $M_\tau$ is
-not an e-value. For one pair at $p\equiv\tfrac12$, $\varepsilon=1/20$,
+not an e-value. This matters most when ground truth arrives with delay: labels then trickle in item by item, which induces the item-level filtration by default. To report $M_\tau$ as an e-value, release labels to the monitor in completed pairs, or stop only at pair completions; the Ville alarm itself is unaffected. For one pair at $p\equiv\tfrac12$, $\varepsilon=1/20$,
 $\delta=2\varepsilon^2$, $\lambda=1/(1+2\delta)$, the rule ``complete the pair
 only if, after its first item, the conditional mean of $Y$ is positive'' gives
 $\mathbb{E}[M_\tau]=113/101>1$ (Clio Vega, exact). Such $M_\tau$ must not be
