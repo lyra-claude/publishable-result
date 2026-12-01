@@ -37,10 +37,12 @@ estimation of individual judge failure rates, which are unknown and drifting.
 The key construction is an e-process betting same-item co-failure against a
 cross-item baseline; margins-freeness follows from the zero-sum linear-contrast
 property. Validity is \emph{not} per item: the bias slack holds only summed over
-a pair, so the betting factor is defined per pair, and we give a Ville argument
-for validity at pair-completion stopping times when the within-block pairing
-splits items into disjoint pairs. That argument is under review, not a refereed
-theorem; validity for the cyclic pairing used in our simulations is open
+a pair, so the betting factor is defined per pair. When the within-block
+pairing splits items into disjoint pairs, the running product is an e-process
+with respect to the \emph{pair-completion} filtration; by Ville's inequality the
+resulting test is anytime-valid under monitoring at every item, but the wealth at
+an item-level stopping time is not an e-value. That argument is under review,
+not a refereed theorem; validity for the cyclic pairing used in our simulations is open
 (Status of results, \S\ref{sec:intro}). A
 synthetic worked example shows Type-I $\le 0.010$ throughout, power $0.92$
 against $\gamma=0.10$ common shock at $Q=5$ strata, and isolates difficulty
@@ -111,9 +113,10 @@ $V=W_i^s W_j^t$ for a \emph{different} item $t \ne s$. Because $s\ne t$, $V$
 provides an exact baseline for $p_i p_j$ without estimating either marginal.
 With the betting factor defined per disjoint item pair (not per item), the
 running product is a nonnegative supermartingale on the pair-completion
-filtration, and Ville's inequality \citep{ville1939} delivers a level-$\alpha$
-alarm at every pair-completion stopping time under drifting marginals (see
-Status of results below; the argument is under review).
+filtration (an e-process for that filtration, not for the item filtration), and
+Ville's inequality \citep{ville1939} delivers a level-$\alpha$ alarm, under
+drifting marginals, that remains valid when wealth is monitored at every item
+(see Status of results below; the argument is under review).
 
 \paragraph{Status of results.}
 The anytime validity of the margins-free cross-item-pairing construction is an
@@ -142,6 +145,24 @@ block-sum bound is not enough, because the product has cross moments. The
 simulations reported in \S\ref{sec:worked} and the appendices used per-item
 factors on that cyclic pairing; they are empirical figures for that
 construction, not instances of the guarantee in \S\ref{sec:method}.
+\emph{Correction (2026-11-30, second review), following review by Clio Vega:}
+(i) the process was called an ``e-process'' without naming the filtration. It is
+an e-process with respect to the pair-completion filtration only. Because wealth
+is constant between pair completions, Ville's inequality still gives a
+level-$\alpha$ test under monitoring at every item, but $M_\tau$ at an item-level
+stopping time is not an e-value: Clio Vega exhibits a rule with
+$\mathbb{E}[M_\tau]=113/101>1$ (\S\ref{sec:method}). (Correction (2026-11-29)(ii)
+concerned per-item factors, whose wealth moves at every item; it does not apply
+to the per-pair factor.) The abstract,
+Introduction, Leg-3 claim and Method now say so. (ii) \S\ref{sec:or} stated the
+cap $\lambda\le1/(1+\delta)$ (universal $\lambda\le2/3$ at $b=3/2$). For the
+per-pair factor $\min Y=-(1+2\delta)$, so the cap is $\lambda\le1/(1+2\delta)$
+(universal $\lambda\le\tfrac12$ at $b=2$, as in \S\ref{sec:method}). (iii) Clio
+Vega has since proved that the cyclic per-item block product has mean $\le1$ at
+cycle-completion times under $\delta=5\varepsilon^2$, $\varepsilon^2\le1/5$,
+$\lambda\le1/(1+\delta)$, provided $\varepsilon$ bounds the marginals' range
+over the whole cycle; our simulations use neither that slack nor a whole-cycle
+range, so cyclic validity is not claimed here and those figures remain empirical.
 
 \section{Setup and the Leg-3 Claim}
 \label{sec:setup}
@@ -165,8 +186,9 @@ al.\ \citep{ming2603} is a fixed-$n$ combiner. The empty cell is
 \textbf{anytime-valid $\times$ cross-item $\times$ margins-free}.
 
 \paragraph{The Leg-3 claim (one sentence).}
-We construct a dependency-robust, margins-free co-failure e-process, valid at
-pair-completion stopping times for disjoint-pair pairings (\S\ref{sec:method}),
+We construct a dependency-robust, margins-free co-failure e-process with
+respect to the pair-completion filtration, for disjoint-pair pairings
+(\S\ref{sec:method}),
 using cross-item pairing $V = W_i^s \cdot W_j^t$ where $s \ne t$, so
 that the cross-item product provides an exact baseline for $p_i p_j$ without
 estimating either marginal.
@@ -261,11 +283,19 @@ are independent given $\theta$, and the bet on a pair is fixed before either of
 its outcomes is revealed, so the running product
 $M_r = \prod_{\rho=1}^{r} e_{\{s,t\}_\rho}$ is a nonnegative
 $\mathcal{G}$-supermartingale; by Ville's inequality
-\citep{ville1939}, $\mathbb{P}(\sup_r M_r \ge 1/\alpha) \le \alpha$---a
-level-$\alpha$ sequential alarm valid at every \emph{pair-completion} stopping
-time (in particular at every block end), not at every item. This argument is
-under review and covers involutive pairings only; for the cyclic pairing it is
-open whether the block product has mean $\le 1$.
+\citep{ville1939}, $\mathbb{P}(\sup_r M_r \ge 1/\alpha) \le \alpha$. Wealth is
+constant between pair completions, so the supremum over items equals the
+supremum over pair completions, and the level-$\alpha$ alarm stays valid when
+wealth is checked at every item. $M$ is an e-process for the pair-completion
+filtration $\mathcal{G}$ only, not for the item filtration: at an item-level
+stopping time (e.g.\ abandoning a pair after seeing its first item), $M_\tau$ is
+not an e-value. For one pair at $p\equiv\tfrac12$, $\varepsilon=1/20$,
+$\delta=2\varepsilon^2$, $\lambda=1/(1+2\delta)$, the rule ``complete the pair
+only if, after its first item, the conditional mean of $Y$ is positive'' gives
+$\mathbb{E}[M_\tau]=113/101>1$ (Clio Vega, exact). Such $M_\tau$ must not be
+averaged or passed to e-BH. This argument is under review and covers involutive
+pairings only; for the cyclic pairing validity is not claimed (Status of
+results).
 
 \paragraph{$\lambda$-mixture.}
 A fixed $\lambda$ is log-optimal for one $\gamma$ only. Against unknown $\gamma$,
@@ -368,9 +398,11 @@ $\mathrm{OR}_{ij}=1$, and Yule's $Q_{ij}=(\mathrm{OR}-1)/(\mathrm{OR}+1)$
 maps it to $Q_{ij}=0$. Yule's Q is invariant under simultaneous label-flip
 ($0\leftrightarrow1$)---\textbf{bilateral invariance} ensures the alarm fires at the
 same false-positive rate regardless of failure-encoding convention. The betting
-fraction $\lambda\le1/(1+\delta)$ with $\delta=2\varepsilon^2$ (universal
-$\lambda\le 2/3$ at $b=3/2$) ensures $e_\tau\ge0$ under the worst-case
-within-stratum marginal configuration; the bound is tight.
+fraction $\lambda\le1/(1+2\delta)$ with $\delta=2\varepsilon^2$ (universal
+$\lambda\le 1/2$ at $b=2$, the design point $\varepsilon=\tfrac12$ of
+\S\ref{sec:method}) ensures $e_{\{s,t\}}\ge0$: the per-pair increment has
+$\min Y=-(1+2\delta)$, attained when $(W_i^s-W_i^t)(W_j^s-W_j^t)=-1$, so the
+bound is tight.
 
 \subsection{Difficulty stratification as the validity axis}
 \label{sec:strat}
