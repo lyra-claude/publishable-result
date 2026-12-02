@@ -161,14 +161,42 @@ per-pair factor $\min Y=-(1+2\delta)$, so the cap is $\lambda\le1/(1+2\delta)$
 Vega has since proved that the cyclic per-item block product has mean $\le1$ at
 cycle-completion times under $\delta=5\varepsilon^2$, $\varepsilon^2\le1/5$,
 $\lambda\le1/(1+\delta)$, provided $\varepsilon$ bounds the marginals' range
-over the whole cycle. Our simulations satisfy that range condition only through an oracle: $\varepsilon_k$ is computed from the \emph{true} marginals as the half-range over the whole stratum (which contains every cycle in it), a quantity that is not observable in deployment; and they use the slack $\delta=2\varepsilon^2$, not $5\varepsilon^2$. So cyclic validity is not claimed here and those figures remain empirical (oracle-$\varepsilon$ instances).
+over the whole cycle. Our simulations compute $\varepsilon_k$ from the
+\emph{true} marginals as the half-range over the whole stratum (which contains
+every cycle in it), so they meet that range condition; they nevertheless fall
+outside the result, as stated in the Correction (2026-12-02) below. Cyclic
+validity is not claimed here, and those figures remain empirical.
 \emph{Correction (2026-12-01), found by self-audit of the simulation code
 (\texttt{evalue/eprocess.py}, function \texttt{stratum\_epsilon}):} an earlier
 version stated that the simulations use ``neither that slack nor a whole-cycle
 range''. The second half was wrong: the code does bound the whole-cycle range,
-but via an oracle $\varepsilon$ computed from the true marginals (unobservable
-in deployment), so the cyclic figures remain empirical. A delayed-labels
+via $\varepsilon$ computed from the true marginals. A delayed-labels
 deployment note was also added to the stopping-time paragraph.
+\emph{Correction (2026-12-02), following a referee note by Clio Vega
+(2026-12-01):} the 2026-12-01 correction called that $\varepsilon$ an oracle,
+unobservable in deployment. For the static DGP of \S\ref{sec:worked} (slope
+$\tfrac12$, clipping never binds, equal-width strata in $\theta$) this is not
+the gap: each judge's within-stratum half-range is at most
+$\tfrac12\cdot\tfrac12\cdot\tfrac1Q=\tfrac1{4Q}$, the design bound that the
+Route~(a) Lipschitz assumption (\S\ref{sec:strat}) makes observable, and the
+$\bar\varepsilon$ column of Table~\ref{tab:power} equals $1/(4Q)$ to the printed
+digits. For these figures the gaps to Clio Vega's cyclic result are two:
+(1)~the slack is $\delta=2\varepsilon^2$, not the proved $5\varepsilon^2$;
+(2)~the simulations use per-item factors and check wealth at every item, whereas
+the result concerns the block product at cycle-completion times. Per-item factors
+move wealth at every item, so these per-item checks are not covered by that
+result (unlike the per-pair factor of \S\ref{sec:method}, whose wealth is
+constant between pair completions). For the drift-null column of
+Table~\ref{tab:validity} the observability gap does remain: the marginals drift
+over the stream and the lower clip binds, so the computed
+$\varepsilon_k\approx0.16$ at $Q=5$ against $1/(4Q)=0.05$, and it depends on the
+unknown drift. It is a genuine oracle and is not observable in deployment.
+All simulated figures in \S\ref{sec:worked} and the appendices use per-item
+factors on the cyclic within-cell pairing with $\delta_k=2\varepsilon_k^2$; they
+are empirical and are not instances of the guarantee in \S\ref{sec:method}.
+Thanks to Clio Vega for the referee note of 2026-12-01, which located the body
+passages and corrected the observability framing for the static DGP; the
+drift-column scoping is ours.
 
 \section{Setup and the Leg-3 Claim}
 \label{sec:setup}
@@ -340,7 +368,10 @@ fraction of 500 runs crossing threshold 20 under the null ($\gamma=0$).
 \begin{table}[h]
   \centering
   \caption{Validity contrast. Type-I error under the null for three
-  constructions. Method A is the only valid construction.}
+  constructions. All simulated figures use per-item factors on the cyclic
+  within-cell pairing, with $\delta_k=2\varepsilon_k^2$; they are empirical and
+  are not instances of the guarantee in \S\ref{sec:method} (Status of results).
+  Method A is the only construction whose empirical Type-I stays at nominal.}
   \label{tab:validity}
   \footnotesize
   \setlength{\tabcolsep}{4pt}
@@ -363,7 +394,7 @@ fraction of 500 runs crossing threshold 20 under the null ($\gamma=0$).
   \end{tabular}
 \end{table}
 
-Method A is the only valid construction. Method B inflates because the cross-item
+Method A is the only construction whose empirical Type-I stays at nominal. Method B inflates because the cross-item
 partner $W_j^t$ is drawn from a different difficulty band: shared difficulty leaks
 into the baseline (exactly as Jo--Garg--Raghavan \citep{jo2602} predict). Method
 C fails harder: global sample-mean estimators are confounded by marginal-difficulty
@@ -375,8 +406,8 @@ model.
 With the $\lambda$-mixture over $\{0.1,\ldots,0.9\}$, power against a
 $\gamma=0.10$ common shock \emph{falls} from $0.922$ to $0.264$ as the number of
 difficulty strata $Q$ goes $5 \to 80$, while Type-I stays $\le 0.010$ throughout.
-This is the genuine cost of the anytime-valid fresh-pair within-block
-construction: finer stratification starves the within-block pairs (most
+This is the cost of the fresh-pair within-block construction (simulated with
+per-item factors on the cyclic pairing; empirical, see Status of results): finer stratification starves the within-block pairs (most
 (block, stratum) cells become singletons that can place no bet). The knee is
 $Q=5$. Full sweep and the fresh-pair starvation analysis in
 Appendix~\ref{app:qsweep}.
@@ -570,8 +601,11 @@ common-shock probability. $N=2000$ items.
 
 \begin{table}[h]
   \centering
-  \caption{$\lambda$-mixture power sweep, $\gamma=0.10$, under the anytime-valid
-  fresh-pair within-block construction. $\bar\varepsilon$ is the mean
+  \caption{$\lambda$-mixture power sweep, $\gamma=0.10$, under the
+  fresh-pair within-block construction. All simulated figures use per-item
+  factors on the cyclic within-cell pairing, with $\delta_k=2\varepsilon_k^2$;
+  they are empirical and are not instances of the guarantee in
+  \S\ref{sec:method} (Status of results). $\bar\varepsilon$ is the mean
   within-stratum half-range of $p$; the slack is quadratic
   ($\delta=2\bar\varepsilon^2$). ``Ratio'' is design slack over realised bias.
   Type-I stays $\le 0.010$ across the full sweep; power \emph{falls} as $Q$
@@ -592,8 +626,8 @@ common-shock probability. $N=2000$ items.
   \end{tabular}
 \end{table}
 
-Type-I stays $\le 0.010$ across the full sweep---validity never degrades as
-strata become finer. The knee is $Q=5$: it already achieves power $0.922$ at
+Type-I stays $\le 0.010$ across the full sweep---empirical Type-I never
+degrades as strata become finer. The knee is $Q=5$: it already achieves power $0.922$ at
 $\gamma=0.10$ with Type-I $0.010$.
 
 \paragraph{Fixed $\lambda=0.5$ vs.\ mixture.}
@@ -616,8 +650,9 @@ entire stream---but that pairing reuses draws across blocks and is \emph{not}
 anytime-valid (Type-I $\to 1$). The quadratic slack ratio (design slack over
 realised bias) also crosses $1$ near $Q=10$: for $Q\le 10$ the slack is
 conservative; for $Q\ge 20$ it is below the realised bias and the dominant loss
-is pair starvation, not slack. This is the honest cost of insisting on a genuine
-anytime-valid construction, not a defect: the knee sits at coarse stratification
+is pair starvation, not slack. This is the honest cost of avoiding cross-block
+reuse (the simulated cyclic construction is empirical, not a proved anytime-valid
+instance; Status of results), not a defect: the knee sits at coarse stratification
 ($Q=5$), where pairs are plentiful.
 
 \section{Extended related work}
@@ -666,7 +701,8 @@ related-work table sits in all three.
   streams or adaptive $\delta$ needed; state plainly.
   \item \textbf{Fresh-pair starvation / $Q$ as hyperparameter.} The analyst
   chooses $Q$; there is no data-adaptive procedure for $Q$ selection here. Under
-  the anytime-valid fresh-pair within-block construction $Q$ is a genuine
+  the fresh-pair within-block construction (simulated empirically; Status of
+  results) $Q$ is a genuine
   tradeoff dial, not merely a nuisance: finer stratification tightens the
   quadratic slack but starves the within-block pairs (singleton (block, stratum)
   cells place no bet), so power falls with $Q$ (from $0.922$ at $Q=5$ to $0.264$
@@ -679,7 +715,7 @@ related-work table sits in all three.
   partner draw is independent of the same-item draw it is compared against. The
   deprecated whole-stream derangement (pairing across the entire stream) reuses
   draws across blocks and inflates Type-I to $1$; it must not be used. The cost
-  of the valid within-block schedule is pair starvation at fine $Q$ (above).
+  of the within-block schedule is pair starvation at fine $Q$ (above).
   \item \textbf{Mean vs.\ exceedance design effect.} $n_{\mathrm{eff}} = 2.18$
   (Kohli~\citep{kohli2605}) is a mean design effect; the effective size for
   vote-threshold (exceedance) decisions may differ \citep{noonan2608}.
