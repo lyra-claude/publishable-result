@@ -187,16 +187,32 @@ the result concerns the block product at cycle-completion times. Per-item factor
 move wealth at every item, so these per-item checks are not covered by that
 result (unlike the per-pair factor of \S\ref{sec:method}, whose wealth is
 constant between pair completions). For the drift-null column of
-Table~\ref{tab:validity} the observability gap does remain: the marginals drift
-over the stream and the lower clip binds, so the computed
-$\varepsilon_k\approx0.16$ at $Q=5$ against $1/(4Q)=0.05$, and it depends on the
-unknown drift. It is a genuine oracle and is not observable in deployment.
+Table~\ref{tab:validity} the observability gap does remain: the marginals rise
+by $0.25$ over the stream, adding up to $0.125$ to each stratum's half-range, so
+the computed $\varepsilon_k\approx0.16$ at $Q=5$ against $1/(4Q)=0.05$, and it
+depends on the unknown drift. (The lower clip binds only in stratum~0, where it
+\emph{lowers} $\varepsilon_k$; the cause of the inflation is the drift, not the
+clip. Clio Vega reproduced a mean $\varepsilon_k$ of $0.164$ over 200 seeds.)
+It is an oracle quantity and is not observable in deployment.
 All simulated figures in \S\ref{sec:worked} and the appendices use per-item
 factors on the cyclic within-cell pairing with $\delta_k=2\varepsilon_k^2$; they
 are empirical and are not instances of the guarantee in \S\ref{sec:method}.
 Thanks to Clio Vega for the referee note of 2026-12-01, which located the body
 passages and corrected the observability framing for the static DGP; the
 drift-column scoping is ours.
+\emph{Correction (2026-12-03), following Clio Vega's referee report (2026-12-02):}
+(i) the drift-null $\varepsilon_k\approx0.16$ is caused by the $0.25$ drift ramp,
+not by the clip (wording above corrected; Clio Vega reproduced $0.164$).
+(ii) Appendix~\ref{app:qsweep} and \S\ref{sec:strat} no longer call the simulated
+fresh-pair construction ``genuine'' or ``the true cost of anytime validity''.
+(iii) The code pointer previously resolved to the workshop-paper mirror, which
+uses linear slack and whose own CSV contradicts Table~\ref{tab:power} ($Q=5$:
+power $0.000$ vs $0.922$). The code that produced the figures is now included
+(Reproducibility). (iv) Rerunning it showed that Table~\ref{tab:validity}'s
+Method~A fixed-null Type-I is $0.006$ (fixed $\lambda$) / $0.010$ (mixture), not
+the $0.000$ previously printed, which was carried over from the linear-slack code;
+the table is corrected. Items (i)--(iii) are Clio Vega's; (iv) was found while
+checking (iii).
 
 \section{Setup and the Leg-3 Claim}
 \label{sec:setup}
@@ -356,8 +372,9 @@ is exactly conditional independence given $\theta$. The alternative is
 Marshall-Olkin common shock \citep{marshallOlkin1967}: with probability
 $\gamma$, both judges fail together beyond what difficulty explains. Parameters:
 $N=2000$ items, $R=500$ Monte-Carlo runs, $\alpha=0.05$, Ville threshold
-$1/\alpha = 20$. All results reproducible from seeded numpy (code at
-\path{code/evalue/}; see Reproducibility below).
+$1/\alpha = 20$. All results reproducible from seeded numpy (code in this
+paper's directory at \path{cofailure-eprocess-2026-11/code/evalue/}; see
+Reproducibility below).
 
 \subsection{Validity contrast}
 \label{sec:validity}
@@ -381,7 +398,7 @@ fraction of 500 runs crossing threshold 20 under the null ($\gamma=0$).
     \midrule
     \textbf{A} --- stratified cross-item ($\delta_k=2\varepsilon_k^2$)
       & Fresh-pair within-block $V=W_i^s\!\cdot\!W_j^t$ with $Q$ strata, quadratic slack $\delta_k=2\varepsilon_k^2$
-      & \textbf{0.000} & \textbf{0.000} \\
+      & \textbf{0.006} (fixed $\lambda$) / \textbf{0.010} (mix.) & \textbf{0.000} \\
     \addlinespace
     \textbf{B} --- unstratified cross-item ($\delta=0$)
       & Cross-item, no stratification, no slack
@@ -467,15 +484,17 @@ the binning coordinate, so the within-stratum half-range satisfies $\varepsilon_
 individual judge marginal) survives as a genuine property of route (a);
 ``assumption-free'' does not survive, and we do not claim it.
 
-The \textbf{number of strata $Q$} is the operating dial, but under the genuine
-fresh-pair within-block construction it cuts both ways. Finer strata tighten the
+The \textbf{number of strata $Q$} is the operating dial, but under the
+simulated fresh-pair within-block construction (per-item factors on the cyclic
+pairing; empirical, see Status of results) it cuts both ways. Finer strata tighten the
 quadratic slack $\delta_k=2\varepsilon_k^2$ (it shrinks quadratically in the bin
 width), which would help; but they also \emph{starve the pairs}---at high $Q$ most
 (block, stratum) cells become singletons that can place no bet, so power
 \emph{falls} with $Q$ (Appendix~\ref{app:qsweep}). The knee is at $Q=5$, not
 $Q=80$. Table~\ref{tab:validity} isolates the validity role:
 Method~B (unstratified, $\delta=0$) inflates Type-I to $0.226$--$0.438$;
-Method~A (stratified, quadratic $\delta_k=2\varepsilon_k^2$) achieves $0.000$.
+Method~A (stratified, quadratic $\delta_k=2\varepsilon_k^2$) stays at
+$0.006$--$0.010$ (fixed null) and $0.000$ (drift null).
 Stratification is not a nicety; it is the step that makes the null structural.
 A complementary diagnostic axis is \emph{vote margin}: Shu~\citep{shu2608} finds that the $m{=}1$ pivotal slice is 16.2\% of items yet carries the entire conditional utility that the pooled panel $n_{\mathrm{eff}}$ ($\Delta = {-}0.04$, 95\% CI crossing 0) cannot see---margin stratifies where aggregate independence metrics are blind.
 (Margin $m_i = |2s_i - k|$ is computable without ground-truth labels and is orthogonal to difficulty; the two axes address the same structural point---aggregate statistics are too coarse---but via different conditioning variables.)
@@ -536,9 +555,14 @@ Saha-Ramdas \citep{saharamdas2607}) are single-stream (marginal drift, not
 co-failure). Full $\{\text{batch,anytime}\}\times\{\text{single,joint}\}$
 breakdown in Appendix~\ref{app:related}; expanded limitations in
 Appendix~\ref{app:limitations}.
-\textbf{Reproducibility:} Code at \path{code/evalue/} (DGP, e-process,
-validity-contrast, Q-sweep); seeded numpy; outputs in
-\texttt{results.csv}/\texttt{results\_qsweep.csv}.
+\textbf{Reproducibility:} Code at \path{cofailure-eprocess-2026-11/code/evalue/}
+(DGP, e-process, validity-contrast, Q-sweep), copied from the private
+\texttt{evalue-sheaf@448d63b} that produced the figures; seeded numpy; outputs in
+\texttt{results.csv}/\texttt{results\_qsweep.csv}. Rerunning it regenerates
+\texttt{results\_qsweep.csv} byte-for-byte (Table~\ref{tab:power}) and
+Table~\ref{tab:validity}. The \path{evalue-workshop-paper/code/evalue/} mirror in the
+same repository belongs to the earlier workshop paper: it uses linear slack
+$\delta=2\varepsilon$ and does \emph{not} reproduce these tables.
 
 \bibliographystyle{plainnat}
 \bibliography{references}
@@ -639,8 +663,9 @@ whereas the old linear slack $\delta=2\varepsilon$ killed all power ($0.000$).
 The linear slack was valid but loose by a factor $1/\varepsilon$, so at coarse
 $Q$ it drowned every bet.
 
-\paragraph{Fresh-pair starvation: the true cost of anytime validity.}
-Under the genuine fresh-pair within-block construction, power \emph{falls} with
+\paragraph{Fresh-pair starvation: the power cost of the within-block construction.}
+Under the simulated fresh-pair within-block construction (per-item factors on the
+cyclic pairing; empirical, not a proved anytime-valid instance), power \emph{falls} with
 $Q$ (from $0.922$ at $Q=5$ to $0.264$ at $Q=80$). The mechanism is a design
 tradeoff between stratification granularity and within-block pair availability:
 at high $Q$ most (block, stratum) cells contain only a single item, which can
