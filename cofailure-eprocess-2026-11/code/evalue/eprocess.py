@@ -98,11 +98,20 @@ def make_within_block_pairing(strata: np.ndarray, block_ids: np.ndarray,
       predictable bettor that bets only on that event achieves Type-I -> 1.
       Here t(s) is another item in the SAME block, so when the bet lambda for block m
       is set (it is F_{m-1}-measurable, depending only on strata/block structure),
-      NEITHER W_j[s] NOR W_j[t(s)] has been revealed.  Hence
-        E[W_i^s (W_j^s - W_j^{t(s)}) | F_{m-1}, theta] = p_i(s)(p_j(s) - p_j(t(s)))
-        <= p_i * 2 eps_k <= delta_k,
-      so E[X | F_{m-1}] <= 0 for EVERY predictable lambda (ONS included), under
-      arbitrary cross-stratum dependence.
+      NEITHER W_j[s] NOR W_j[t(s)] has been revealed.
+
+    WHAT THIS DOES *NOT* GIVE (per-item factor withdrawn, Correction 2026-11-30):
+      For a single item, E[U_s - V_s | theta] = p_i(s)(p_j(s) - p_j(t(s))) is LINEAR
+      in the within-stratum range and can exceed delta_k = 2 eps_k^2 (exact
+      counterexample: E[X] = 17/200 > 0).  So the per-item increment is NOT a
+      supermartingale difference and E[X | F_{m-1}] <= 0 does NOT hold per item.
+      Validity holds only for the PAIR-LEVEL factor on an involutive (disjoint-pair)
+      pairing: (U_s-V_s)+(U_t-V_t) = (W_i^s-W_i^t)(W_j^s-W_j^t) has null mean
+      <= (2 eps_k)^2 = 2 delta_k, and wealth is a supermartingale at pair-completion
+      times only.  This also requires cross-item independence under the null
+      (outcomes on distinct items independent given theta and strata; paper's
+      Assumption 1).  The cyclic map built here with per-item factors, as used in
+      the simulations, is NOT covered: its Type-I figures are empirical.
 
     The map depends ONLY on strata and block structure, never on outcomes, so it is
     predictable.  Returns array t of length N (global indices); t[s] == s is the
