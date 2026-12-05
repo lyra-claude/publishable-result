@@ -42,7 +42,8 @@ property. Validity is \emph{not} per item: the bias slack holds only summed over
 a pair, so the betting factor is defined per pair. When the within-block
 pairing splits items into disjoint pairs, the running product is an e-process
 with respect to the \emph{pair-completion} filtration; by Ville's inequality the
-resulting test is anytime-valid under monitoring at every item, but the wealth at
+resulting test is anytime-valid under monitoring at every item (under
+cross-item independence, Assumption~\ref{ass:crossitem}), but the wealth at
 an item-level stopping time is not an e-value. That argument is under review,
 not a refereed theorem; validity for the cyclic pairing used in our simulations is open
 (Status of results, \S\ref{sec:intro}). A
@@ -118,7 +119,7 @@ running product is a nonnegative supermartingale on the pair-completion
 filtration (an e-process for that filtration, not for the item filtration), and
 Ville's inequality \citep{ville1939} delivers a level-$\alpha$ alarm, under
 drifting marginals, that remains valid when wealth is monitored at every item
-(see Status of results below; the argument is under review).
+(under cross-item independence, Assumption~\ref{ass:crossitem}; see Status of results below; the argument is under review).
 
 \paragraph{Status of results.}
 The anytime validity of the margins-free cross-item-pairing construction is an
@@ -372,6 +373,18 @@ $\mathbb{E}[M_\tau]=113/101>1$ (Clio Vega, exact). Such $M_\tau$ must not be
 averaged or passed to e-BH. This argument is under review and covers involutive
 pairings only; for the cyclic pairing validity is not claimed (Status of
 results).
+
+\paragraph{Design rule: judge/model version changes.}
+Never batch a pair (release labels in completed pairs, above). If judge/model
+version changes are logged, cut pairing cells at them (exact: the existing proof
+applies within each segment). If not, pair in arrival order and state an
+inflation budget; randomising the pairing within blocks does not protect against
+a version change shared by several judges. In Clio Vega's simulation
+($R=N=2000$, $Q=5$, $\lambda=\tfrac12$), block-randomised pairing reaches
+Type-I $0.122$ and $0.343$ for one and four shared changes, against $0.021$ and
+$0.028$ for arrival-order pairing. The simulation and the inflation bound are
+Clio Vega's (commits 93c80f0, 120e911, 7dd59b3 in \texttt{clio-vega/rick-review};
+local, not yet pushed).
 
 \paragraph{$\lambda$-mixture.}
 A fixed $\lambda$ is log-optimal for one $\gamma$ only. Against unknown $\gamma$,
@@ -767,9 +780,11 @@ related-work table sits in all three.
   \item \textbf{$m=2$ scope.} All results are for a two-judge pair. Extension to
   $m>2$ via pairwise aggregation is natural (all pairs are valid e-processes) but
   aggregation power and control need separate treatment.
-  \item \textbf{Fresh-pair within-block schedule.} Anytime validity requires the
-  partner $t$ to be a \emph{fresh} same-block, same-stratum item, so that the
-  partner draw is independent of the same-item draw it is compared against. The
+  \item \textbf{Fresh-pair within-block schedule.} Freshness (the partner $t$ is
+  a new same-block, same-stratum item) only prevents reuse of items; it does not
+  make the partner draw independent of the same-item draw. That cross-item
+  independence is Assumption~\ref{ass:crossitem}, an assumption and not a
+  consequence of freshness. The
   deprecated whole-stream derangement (pairing across the entire stream) reuses
   draws across blocks and inflates Type-I to $1$; it must not be used. The cost
   of the within-block schedule is pair starvation at fine $Q$ (above).
