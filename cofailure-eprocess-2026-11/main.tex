@@ -378,20 +378,52 @@ results).
 Never batch a pair (release labels in completed pairs, above). If judge/model
 version changes are logged, cut pairing cells at them (exact: the existing proof
 applies within each segment). If not, pair in arrival order and state an
-inflation budget; randomising the pairing within blocks does not protect against
-a version change shared by several judges. In Clio Vega's simulation
+inflation budget. Arrival order means that each pair consists of two
+same-stratum items that are consecutive in judging time. Randomising the
+\emph{presentation} order (which item is judged when) is optional and harmless;
+randomising the \emph{pairing} is not, and must never be done: it does not
+protect against a version change shared by several judges. In Clio Vega's simulation
 ($R=N=2000$, $Q=5$, $\lambda=\tfrac12$), block-randomised pairing reaches
 Type-I $0.122$ and $0.343$ for one and four shared changes, against $0.021$ and
-$0.028$ for arrival-order pairing. The simulation and the inflation bound are
-Clio Vega's (commits 93c80f0, 120e911, 7dd59b3 in \texttt{clio-vega/rick-review};
-local, not yet pushed).
+$0.028$ for arrival-order pairing (a fixed-seed rerun gives $0.112$ and $0.331$
+against $0.025$ and $0.024$; random presentation order followed by
+arrival-order pairing gives $0.020$ and $0.022$). When only one judge changes,
+the pairing does not matter: arrival-order and random pairing give $0.023$ and
+$0.023$ for one change, $0.028$ and $0.028$ for four, against $0.028$ and $0.022$ with no
+change (block $500$).
+\emph{Inflation budget.} Let a change shift judge $k$'s per-item failure
+probability by $J_k$, $|J_k|\le J$. A pair whose two items straddle the change
+has $\mathbb{E}[Y_{\{s,t\},k}\mid\theta] \le b_\rho$ with
+$b_\rho = J^2 + 4\varepsilon J$ if both judges change (co-moving) and
+$b_\rho = 2\varepsilon J$ if only one does, since the null mean
+$(d_i+J_i)(d_j+J_j)$, $|d_k|\le 2\varepsilon$, exceeds $2\delta=4\varepsilon^2$ by at most
+$J_iJ_j+2\varepsilon(|J_i|+|J_j|)$. Dividing each straddling factor by
+$1+\lambda_{\max}b_\rho$ restores a supermartingale, so
+\begin{equation}
+  \mathbb{P}\Bigl(\sup_r M_r \ge 1/\alpha\Bigr) \;\le\;
+  \alpha \prod_{\rho\ \text{straddling}} \bigl(1+\lambda_{\max} b_\rho\bigr).
+\end{equation}
+Under arrival-order pairing each stratum has at most one open pair at any
+time, so $K$ changes create at most $QK$ straddling pairs and the bound is at
+most $\alpha(1+\lambda_{\max}b)^{QK}$. The budget is finite but can be
+vacuous: at $\varepsilon=1/(4Q)=0.05$, $J=0.4$, $Q=5$, $K=4$ and
+$\lambda_{\max}=0.9$ it is $0.05\times1.216^{20}\approx 0.05\times 50.0=2.50$
+for co-moving changes (one judge: $0.05\times 2.03 = 0.101$), while the realised
+rate is $0.024$; the closed form charges every straddler its worst case. With
+unlogged shared changes, validity is therefore not guaranteed by this bound;
+the log cut is the guarantee. The simulations, the inflation bound and the
+one-judge runs are Clio Vega's (commits 93c80f0, 120e911, 7dd59b3, 78be70f in
+\texttt{clio-vega/rick-review}; local, not yet pushed).
 
 \paragraph{$\lambda$-mixture.}
 A fixed $\lambda$ is log-optimal for one $\gamma$ only. Against unknown $\gamma$,
 we use a Robbins mixture over $\lambda \in \{0.1,\ldots,0.9\}$: a convex mixture
-of e-processes is itself an e-process (Ville-valid, no penalty), concentrating
+of e-processes is itself an e-process (Ville-valid, with no penalty when there is
+no drift), concentrating
 weight on the $\lambda$ matching the realised effect size at a $\log(\text{grid})$
-overhead over oracle-$\lambda$.
+overhead over oracle-$\lambda$. Under unlogged version changes the mixture is
+not free: the inflation budget above must be computed at the largest grid
+point, $\lambda_{\max}=0.9$, not at $\tfrac12$ (Clio Vega).
 
 % [Notation: align $W_i^s$ with the co-failure indicator notation before merge.
 %  Schedule resolved: the code uses the fresh-pair WITHIN-BLOCK pairing
